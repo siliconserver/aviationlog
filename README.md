@@ -44,6 +44,18 @@ docker compose pull && docker compose up -d
 
 `AVIATIONLOG_TAG` in `.env` selects the image: `latest` (newest release), `main` (current main branch) or a fixed version such as `0.1`.
 
+The About page shows the installed and the newest version (asked at GitHub at most every 6 hours) and, for admins, a "Check for updates" button.
+
+**Update from the app.** With the optional `updater` container an admin can install an update with one click on the About page. Add this to `.env` and run `docker compose up -d` once:
+
+```bash
+COMPOSE_PROFILES=updater
+```
+
+The updater container gets access to the Docker socket and with it full rights on the server; the app itself does not. The app only places a request in `./data/app/update`, the updater then runs `docker compose pull && docker compose up -d` in the project folder, exactly like by hand. If something goes wrong, the About page shows the output, and `docker compose logs updater` tells more. With a fixed version in `AVIATIONLOG_TAG` the update gets nothing newer.
+
+The desktop apps have no updater: the About page shows "Download version …" with the installer for your system.
+
 ## Desktop app
 
 For a single computer without Docker there are ready-made apps for **Windows** (64 bit), **macOS** (Apple silicon) and **Debian/Ubuntu** (amd64). Download them from the assets of the newest [release](https://github.com/siliconserver/aviationlog/releases/latest):

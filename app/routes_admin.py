@@ -2,7 +2,7 @@
 import math
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
@@ -18,8 +18,9 @@ import photos
 import scan
 import security
 import settings_store
+import updates
 from database import get_db
-from web import flash, get_admin, render
+from web import APP_VERSION, flash, get_admin, render
 
 router = APIRouter(prefix="/admin")
 
@@ -493,3 +494,39 @@ def backups_delete(filename: str, request: Request, user=Depends(get_admin)):
     backup.delete_backup(filename)
     flash(request, "deleted")
     return _redirect("/admin/backups")
+
+
+# ---- settings overview and updates --------------------------------------------------------
+
+@router.get("/settings")
+def settings_overview(request: Request, user=Depends(get_admin)):
+    return render(request, "admin_settings.html", {"status": updates.status(APP_VERSION)})
+
+
+@router.post("/update/check")
+def update_check(request: Request, user=Depends(get_admin)):
+    updates.check_now(APP_VERSION)
+    st = updates.status(APP_VERSION)
+    if st["error"] and not st["latest"]:
+        flash(request, "update_check_error")
+    elif st["update_available"]:
+        flash(request, "update_found", version=st["latest"])
+    else:
+        flash(request, "update_none")
+    return _redirect("/about#updates")
+
+
+@router.post("/update/install")
+def update_install(request: Request, user=Depends(get_admin)):
+    st = updates.status(APP_VERSION)
+    if updates.is_desktop() or not st["update_available"]:
+        flash(request, "update_none")
+        return _redirect("/about#updates")
+    flash(request, updates.request_install(st["latest"] or ""))
+    return _redirect("/about#updates")
+
+
+@router.get("/update/status")
+def update_status(user=Depends(get_admin)):
+    st = updates.install_status()
+    return JSONResponse({"state": st["state"], "version": APP_VERSION, "updater": st["updater"]})

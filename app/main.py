@@ -16,6 +16,7 @@ import models
 import scan  # noqa: F401  registers the scan jobs
 import scheduler
 import security
+import updates
 import web
 from database import Base, SessionLocal, engine
 from routes_admin import router as admin_router
@@ -99,6 +100,10 @@ def migrate():
     Base.metadata.create_all(bind=engine)
     with engine.begin() as conn:
         conn.execute(text("ALTER TABLE aircraft ADD COLUMN IF NOT EXISTS reg_unknown boolean NOT NULL DEFAULT false"))
+        conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS first_name varchar(64)"))
+        conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS last_name varchar(64)"))
+        conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar bytea"))
+        conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_version integer NOT NULL DEFAULT 0"))
         # pg_trgm only speeds up the registration search. The PostgreSQL bundled with the
         # desktop apps does not ship it, so the index is skipped there.
         if conn.execute(text("SELECT 1 FROM pg_available_extensions WHERE name = 'pg_trgm'")).first():
@@ -129,5 +134,6 @@ def startup():
         jobs.recover(db)
     finally:
         db.close()
+    updates.refresh_in_background(web.APP_VERSION)
     if os.environ.get("DISABLE_SCHEDULER") != "1":
         app.state.scheduler = scheduler.start_scheduler()

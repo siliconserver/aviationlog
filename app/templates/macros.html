@@ -48,6 +48,7 @@
 
 {% macro admin_nav(active) -%}
 <div class="settings-nav">
+  <a href="/admin/settings"{% if active == 'settings' %} style="color: var(--accent)"{% endif %}>{{ t("nav.overview") }}</a>
   <a href="/admin/data"{% if active == 'data' %} style="color: var(--accent)"{% endif %}>{{ t("nav.master_data") }}</a>
   <a href="/admin/photos"{% if active == 'photos' %} style="color: var(--accent)"{% endif %}>{{ t("nav.photos") }}</a>
   <a href="/admin/users"{% if active == 'users' %} style="color: var(--accent)"{% endif %}>{{ t("nav.users") }}</a>

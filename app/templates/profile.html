@@ -1,7 +1,44 @@
 {% extends "base.html" %}
 {% block title %}{{ t("nav.profile") }}{% endblock %}
 {% block content %}
-<h1>{{ t("nav.profile") }} <span class="count">{{ user.username }}</span></h1>
+<h1>{{ t("nav.profile") }} <span class="count">{{ user.full_name or user.username }}</span></h1>
+
+<section class="panel" id="avatar">
+  <h2>{{ t("profile.avatar") }}</h2>
+  <div class="avatar-row">
+    {% if user.avatar_url %}<img class="avatar-large" src="{{ user.avatar_url }}" alt="">
+    {% else %}<span class="avatar-large nav-avatar-initial" aria-hidden="true">{{ user.display_name[:1] | upper }}</span>{% endif %}
+    <form method="post" action="/profile/avatar" enctype="multipart/form-data" class="actions" style="margin-top:0">
+      <input type="file" name="file" accept="image/*,.heic,.heif" required>
+      <button class="btn">{{ t("profile.avatar_upload") }}</button>
+    </form>
+    {% if user.avatar_url %}
+    <form method="post" action="/profile/avatar/delete" class="actions" style="margin-top:0">
+      <button class="btn-danger btn">{{ t("profile.avatar_delete") }}</button>
+    </form>
+    {% endif %}
+  </div>
+  <p class="muted">{{ t("profile.avatar_text") }}</p>
+</section>
+
+<section class="panel" id="account">
+  <h2>{{ t("profile.name") }}</h2>
+  <form method="post" action="/profile/name" class="form-grid" style="background:none;border:none;padding:0">
+    <label>{{ t("profile.first_name") }}<input type="text" name="first_name" maxlength="64" value="{{ user.first_name or '' }}" autocomplete="given-name"></label>
+    <label>{{ t("profile.last_name") }}<input type="text" name="last_name" maxlength="64" value="{{ user.last_name or '' }}" autocomplete="family-name"></label>
+    <p class="full muted" style="margin:0">{{ t("profile.name_text") }}</p>
+    <div class="full actions" style="margin-top:0"><button class="btn">{{ t("common.save") }}</button></div>
+  </form>
+</section>
+
+<section class="panel" id="username">
+  <h2>{{ t("profile.username") }}</h2>
+  <form method="post" action="/profile/username" class="form-grid" style="background:none;border:none;padding:0">
+    <label>{{ t("login.username") }}<input type="text" name="username" maxlength="64" value="{{ user.username }}" autocomplete="username" required></label>
+    <p class="full muted" style="margin:0">{{ t("profile.username_text") }}</p>
+    <div class="full actions" style="margin-top:0"><button class="btn">{{ t("profile.username_change") }}</button></div>
+  </form>
+</section>
 
 <section class="panel">
   <h2>{{ t("profile.settings") }}</h2>

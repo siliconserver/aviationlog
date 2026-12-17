@@ -35,25 +35,25 @@
     {% if user.role.value == "admin" %}
     <a href="/sightings/new">+ {{ t("nav.new_sighting") }}</a>
     <div class="nav-dropdown">
-      <a href="/admin/data">{{ t("nav.admin") }}</a>
+      <a href="/admin/settings">{{ t("nav.settings") }}</a>
       <div class="nav-dropdown-menu">
+        <a href="/admin/settings">{{ t("nav.overview") }}</a>
         <a href="/admin/data">{{ t("nav.master_data") }}</a>
         <a href="/admin/photos">{{ t("nav.photos") }}</a>
         <a href="/admin/users">{{ t("nav.users") }}</a>
         <a href="/admin/backups">{{ t("nav.backups") }}</a>
+        <a href="/export.csv" data-download>{{ t("nav.export") }}</a>
+        <a href="/about#updates">{{ t("nav.updates") }}</a>
       </div>
     </div>
     {% endif %}
   </div>
   <div class="nav-user">
-    <div class="nav-dropdown">
-      <span>{{ user.username }} <span class="role-badge">{{ t("role." ~ user.role.value) }}</span></span>
-      <div class="nav-dropdown-menu">
-        <a href="/profile">{{ t("nav.profile") }}</a>
-        <a href="/export.csv" data-download>{{ t("nav.export") }}</a>
-      </div>
-    </div>
-    <a href="/logout" class="logout">{{ t("nav.logout") }}</a>
+    <a href="/profile" class="nav-user-name" title="{{ t('nav.user_tooltip', role=t('role.' ~ user.role.value) | upper, username=user.username) }}">
+      {%- if user.avatar_url %}<img class="nav-avatar" src="{{ user.avatar_url }}" alt="" width="28" height="28">
+      {%- else %}<span class="nav-avatar nav-avatar-initial" aria-hidden="true">{{ user.display_name[:1] | upper }}</span>{% endif -%}
+      <span class="nav-user-text">{{ user.display_name }}</span></a>
+    <a href="/logout" class="logout" title="{{ t('nav.logout') }}" aria-label="{{ t('nav.logout') }}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l-5-5 5-5M5 12h11"/></svg></a>
   </div>
 </nav>
 {% endif %}

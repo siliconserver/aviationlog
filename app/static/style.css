@@ -105,7 +105,17 @@ a:hover { text-decoration: underline; }
   font-size: 0.75rem;
   text-transform: uppercase;
 }
-.logout { color: var(--text-muted); }
+.nav-user-name { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--text); max-width: 14rem; }
+.nav-user-name:hover { color: var(--accent); text-decoration: none; }
+.nav-user-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-avatar { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex: none; }
+.nav-avatar-initial {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--accent); color: #fff; font-size: 0.8rem; font-weight: 600;
+}
+.logout { color: var(--text-muted); display: inline-flex; padding: 0.2rem; border-radius: 6px; }
+.logout:hover { color: var(--accent); background: var(--border); }
+.logout svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 .container {
   max-width: 1200px;
@@ -470,3 +480,50 @@ code {
 /* import review: after "Save" the page jumps back to the saved row and marks it */
 .import-row { scroll-margin-top: 1rem; }
 .import-row:target { outline: 2px solid var(--accent); outline-offset: 4px; }
+
+/* Profile picture */
+.avatar-row { display: flex; align-items: center; gap: 1.2rem; flex-wrap: wrap; }
+.avatar-large { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; }
+.avatar-large.nav-avatar-initial { font-size: 2.4rem; }
+
+/* Settings overview */
+.settings-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
+.settings-tile {
+  display: flex; flex-direction: column; gap: 0.3rem;
+  background: var(--bg-alt); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 1.1rem 1.2rem; color: var(--text);
+}
+.settings-tile:hover { border-color: var(--accent); text-decoration: none; }
+.settings-tile .tile-icon { font-size: 1.5rem; }
+.settings-tile strong { font-size: 1.05rem; }
+.settings-tile span.muted { font-size: 0.85rem; }
+
+/* About page */
+.about-intro { display: flex; gap: 1.5rem; align-items: center; flex-wrap: wrap; }
+.about-intro p { margin-top: 0; }
+.about-logo { width: 96px; height: 96px; border-radius: 20px; }
+.about-links { margin: 0; padding-left: 1.2rem; }
+.version-status { display: flex; gap: 2rem; align-items: center; flex-wrap: wrap; margin-bottom: 0.8rem; }
+.version-status .label { display: block; font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; }
+.update-actions { margin-left: auto; }
+.update-actions form { margin: 0; }
+.badge-update {
+  background: var(--good-bg); color: var(--good); border-radius: 4px;
+  padding: 0.1rem 0.5rem; font-size: 0.75rem; text-transform: uppercase;
+}
+.update-howto pre, .update-log { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 0.6rem; overflow-x: auto; }
+.update-log { max-height: 20rem; font-size: 0.8rem; }
+details.version { border-top: 1px solid var(--border); padding: 0.6rem 0; }
+details.version:first-of-type { border-top: none; }
+details.version > summary { cursor: pointer; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; list-style: none; }
+details.version > summary::-webkit-details-marker { display: none; }
+details.version > summary::before { content: "▸"; color: var(--text-muted); width: 0.8rem; }
+details.version[open] > summary::before { content: "▾"; }
+details.version > ul { margin: 0.6rem 0 0.4rem; }
+.version-buttons { margin-left: auto; display: inline-flex; gap: 0.4rem; }
+.btn-small { padding: 0.2rem 0.7rem; font-size: 0.8rem; }
+details.commits { margin: 0.2rem 0 0 1.4rem; font-size: 0.85rem; }
+details.commits > summary { cursor: pointer; color: var(--text-muted); }
+.commit-list { list-style: none; padding-left: 0; }
+.commit-list li { margin: 0.2rem 0; }
+.small { font-size: 0.85rem; }

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}{{ t("nav.settings") }}{% endblock %}
+{% block content %}
+<h1>{{ t("nav.settings") }}</h1>
+{{ m.admin_nav("settings") }}
+<div class="settings-tiles">
+  <a class="settings-tile" href="/admin/data"><span class="tile-icon" aria-hidden="true">🗂</span><strong>{{ t("nav.master_data") }}</strong><span class="muted">{{ t("settings.data_text") }}</span></a>
+  <a class="settings-tile" href="/admin/photos"><span class="tile-icon" aria-hidden="true">📷</span><strong>{{ t("nav.photos") }}</strong><span class="muted">{{ t("settings.photos_text") }}</span></a>
+  <a class="settings-tile" href="/admin/users"><span class="tile-icon" aria-hidden="true">👥</span><strong>{{ t("nav.users") }}</strong><span class="muted">{{ t("settings.users_text") }}</span></a>
+  <a class="settings-tile" href="/admin/backups"><span class="tile-icon" aria-hidden="true">💾</span><strong>{{ t("nav.backups") }}</strong><span class="muted">{{ t("settings.backups_text") }}</span></a>
+  <a class="settings-tile" href="/export.csv" data-download><span class="tile-icon" aria-hidden="true">⬇</span><strong>{{ t("nav.export") }}</strong><span class="muted">{{ t("settings.export_text") }}</span></a>
+  <a class="settings-tile" href="/about#updates"><span class="tile-icon" aria-hidden="true">🔄</span><strong>{{ t("nav.updates") }}</strong>
+    <span class="muted">{% if status.update_available %}<span class="badge-update">{{ t("about.update_available") }}</span> {{ status.latest }}{% else %}{{ t("settings.updates_text", version=APP_VERSION) }}{% endif %}</span></a>
+</div>
+{% endblock %}

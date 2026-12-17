@@ -2,12 +2,116 @@
 {% import "macros.html" as m with context %}
 {% block title %}{{ t("nav.about") }}{% endblock %}
 {% block content %}
-<h1>AviationLog <span class="count">{{ APP_VERSION }}</span></h1>
+<h1>{{ t("nav.about") }}</h1>
+<section class="panel about-intro">
+  <img src="/static/logo.png" alt="AviationLog" class="about-logo">
+  <div>
+    <p>{{ t("about.text") }}</p>
+    <ul class="about-links">
+      <li><a href="https://github.com/siliconserver/aviationlog" target="_blank" rel="noopener">{{ t("about.source") }}</a></li>
+      <li><a href="https://github.com/siliconserver/aviationlog/issues" target="_blank" rel="noopener">{{ t("about.issues") }}</a></li>
+      <li><a href="https://github.com/siliconserver/aviationlog/releases" target="_blank" rel="noopener">{{ t("about.releases") }}</a></li>
+    </ul>
+  </div>
+</section>
+
+<section id="updates" class="panel">
+  <h2>{{ t("about.version", version=APP_VERSION) }}</h2>
+  <div class="version-status">
+    <div><span class="label">{{ t("about.installed") }}</span>{{ status.installed }}</div>
+    <div><span class="label">{{ t("about.latest") }}</span>{{ status.latest or t("about.unknown") }}</div>
+    <div>
+      {% if status.update_available %}
+      <span class="badge-update">{{ t("about.update_available") }}</span>
+      {% elif status.latest %}
+      <span class="ok">{{ t("about.up_to_date") }}</span>
+      {% else %}
+      <span class="muted">{{ t("about.offline") }}</span>
+      {% endif %}
+    </div>
+    {% if is_admin %}
+    <div class="update-actions">
+      {% if inst and inst.state in ("requested", "running") %}
+      <button type="button" class="btn" disabled>{{ t("about.update_running_btn") }}</button>
+      {% elif inst and status.update_available and inst.updater %}
+      <form method="post" action="/admin/update/install" data-confirm="{{ t('about.install_confirm', version=status.latest) }}">
+        <button type="submit" class="btn">{{ t("about.install") }}</button>
+      </form>
+      {% elif download %}
+      <a class="btn" href="{{ download.url }}" target="_blank" rel="noopener">{{ t("about.download", version=status.latest) }}</a>
+      {% else %}
+      <form method="post" action="/admin/update/check">
+        <button type="submit" class="btn-secondary">{{ t("about.check") }}</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  {% if inst %}
+  {% if inst.state in ("requested", "running") %}
+  <div class="alert alert-info" id="update-running" data-version="{{ APP_VERSION }}">
+    {% if inst.state == "requested" and not inst.updater %}{{ t("about.updater_silent") }}
+    {% else %}{{ t("about.update_running", since=inst.since_text or "") }}{% endif %}
+  </div>
+  {% elif inst.state == "failed" %}
+  <div class="alert alert-error">
+    {{ t("about.update_failed", since=inst.since_text or "") }}
+    {% if inst.log %}<details><summary>{{ t("about.output") }}</summary><pre class="update-log">{{ inst.log }}</pre></details>
+    {% else %}{{ t("about.update_failed_nolog") }}{% endif %}
+  </div>
+  {% elif inst.state == "ok" and inst.since_text %}
+  <p class="muted small">{{ t("about.update_ok", since=inst.since_text) }}
+    {% if inst.log %}<details><summary>{{ t("about.output") }}</summary><pre class="update-log">{{ inst.log }}</pre></details>{% endif %}</p>
+  {% endif %}
+  {% if inst.pinned and status.update_available %}
+  <p class="muted small">{{ t("about.pinned", tag=inst.pinned, latest=status.latest) }}</p>
+  {% endif %}
+  {% if status.update_available and not inst.updater %}
+  <div class="update-howto">
+    <p>{{ t("about.howto") }}</p>
+    <pre><code>docker compose pull &amp;&amp; docker compose up -d</code></pre>
+    <p class="muted small">{{ t("about.howto_updater") }}</p>
+  </div>
+  {% endif %}
+  {% endif %}
+  {% if desktop and status.update_available %}
+  <p class="muted small">{{ t("about.desktop_howto") }}</p>
+  {% endif %}
+  <p class="muted small">{{ t("about.check_interval") }}</p>
+</section>
+
 <section class="panel">
-  <p>{{ t("about.text") }}</p>
-  <p><a href="https://github.com/siliconserver/aviationlog" target="_blank" rel="noopener">{{ t("about.source") }}</a> ·
-     <a href="https://github.com/siliconserver/aviationlog/issues" target="_blank" rel="noopener">{{ t("about.issues") }}</a></p>
-  <h3>{{ t("about.data_sources") }}</h3>
+  <h2>{{ t("about.changelog") }}</h2>
+  {% for v in versions %}
+  <details class="version"{% if v.installed or v.newer or loop.first %} open{% endif %}>
+    <summary>
+      <strong>{{ v.version }}</strong>
+      {% if v.date %}<span class="muted small">{{ v.date }}</span>{% endif %}
+      {% if v.installed %}<span class="role-badge">{{ t("about.installed_badge") }}</span>{% endif %}
+      {% if v.newer %}<span class="badge-update">{{ t("about.new_badge") }}</span>{% endif %}
+      <span class="version-buttons">
+        {% for p in v.pulls %}<a class="btn-secondary btn-small" href="{{ p.url }}" target="_blank" rel="noopener" title="{{ t('about.changes_title', number=p.number) }}">{{ t("about.changes") }}{% if v.pulls|length > 1 %} #{{ p.number }}{% endif %}</a>{% endfor %}
+        {% if v.url %}<a class="btn-secondary btn-small" href="{{ v.url }}" target="_blank" rel="noopener">{{ t("about.release") }}</a>{% endif %}
+      </span>
+    </summary>
+    <ul>{% for item in v["items"] %}<li>{{ item | issue_links }}</li>{% endfor %}</ul>
+    {% if v.commits %}
+    <details class="commits">
+      <summary>{{ t("about.commits", count=v.commits|length) }}</summary>
+      <ul class="commit-list">
+        {% for c in v.commits %}
+        <li{% if c.merge %} class="muted"{% endif %}><a href="{{ c.url }}" target="_blank" rel="noopener"><code>{{ c.sha }}</code></a> {{ c.message }} <span class="muted small">{{ c.date }}</span></li>
+        {% endfor %}
+      </ul>
+    </details>
+    {% endif %}
+  </details>
+  {% endfor %}
+</section>
+
+<section class="panel">
+  <h2>{{ t("about.data_sources") }}</h2>
   <ul class="muted">
     <li>{{ m.opensky_tip("OpenSky Network", "https://opensky-network.org/", "opensky-note") }} – {{ t("about.opensky") }}</li>
     <li><a href="https://ourairports.com/" target="_blank" rel="noopener">OurAirports</a> – {{ t("about.ourairports") }}</li>
@@ -15,11 +119,24 @@
     <li><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> – {{ t("about.osm") }}</li>
   </ul>
 </section>
-<h2>{{ t("about.changelog") }}</h2>
-{% for entry in CHANGELOG %}
-<section class="panel">
-  <h3 style="margin-top:0">{{ entry.version }} <span class="muted">{{ entry.date }}</span></h3>
-  <ul>{% for item in entry["items"] %}<li>{{ item }}</li>{% endfor %}</ul>
-</section>
-{% endfor %}
+{% endblock %}
+{% block scripts %}
+{% if inst and inst.state in ("requested", "running") %}
+<script>
+// AviationLog is gone for a moment during the update; reload once it answers again
+// and the update is done (or a new version runs).
+(function () {
+  var box = document.getElementById("update-running");
+  var old = box ? box.dataset.version : "";
+  setInterval(function () {
+    fetch("/admin/update/status", {cache: "no-store", credentials: "same-origin"})
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (j && (j.version !== old || (j.state !== "requested" && j.state !== "running"))) location.reload();
+      })
+      .catch(function () {});
+  }, 4000);
+})();
+</script>
+{% endif %}
 {% endblock %}
