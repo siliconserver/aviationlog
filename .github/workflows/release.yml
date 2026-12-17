@@ -34,6 +34,11 @@ jobs:
             exit 1
           fi
           awk '/^## /{if (found) exit; found=1; next} found' CHANGELOG.md > release-notes.md
+          # link the pull request of this release ("#22" and "Issue #20" become links on GitHub)
+          pr=$(git log -1 --format=%s | sed -n 's/^Merge pull request #\([0-9][0-9]*\).*/\1/p')
+          if [ -n "$pr" ]; then
+            printf '\n**Changes:** #%s\n' "$pr" >> release-notes.md
+          fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
 

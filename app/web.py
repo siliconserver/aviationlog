@@ -1,9 +1,11 @@
 """Shared web helpers: templates, current user, permissions, flash messages."""
 import os
+import re
 from datetime import date, datetime
 
 from fastapi import Depends, HTTPException, Request
 from fastapi.templating import Jinja2Templates
+from markupsafe import Markup, escape
 from sqlalchemy.orm import Session
 
 import i18n
@@ -75,6 +77,18 @@ def _fmt_num(value, lang="en"):
     return s.replace(",", ".") if lang == "de" else s
 
 
+ISSUE_REF = re.compile(r"(?<![\w&/])#(\d+)\b")
+REPO_URL = "https://github.com/siliconserver/aviationlog"
+
+
+def _issue_links(value) -> Markup:
+    """Changelog lines: "#15" becomes a link to issue or pull request 15 on GitHub."""
+    return Markup(ISSUE_REF.sub(
+        lambda m: f'<a href="{REPO_URL}/issues/{m.group(1)}" target="_blank" rel="noopener">#{m.group(1)}</a>',
+        str(escape(value))))
+
+
+templates.env.filters["issue_links"] = _issue_links
 templates.env.filters["d"] = _fmt_date
 templates.env.filters["n"] = _fmt_num
 

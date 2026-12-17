@@ -22,7 +22,7 @@ def test_pages_render(client, db):
     import_all(db)
     for url in ["/", "/aircraft", "/aircraft?scope=all&q=lufthansa", "/airlines", "/airports", "/airports?q=MUC",
                 "/map", "/api/map", "/profile", "/about", "/admin/data", "/admin/photos", "/admin/users",
-                "/admin/backups", "/export.csv", "/sightings/new", "/lang/de", "/aircraft"]:
+                "/admin/backups", "/admin/settings", "/export.csv", "/sightings/new", "/lang/de", "/aircraft"]:
         r = client.get(url)
         assert r.status_code == 200, url
     assert "Flugzeuge" in client.get("/aircraft").text  # switched to German
@@ -312,6 +312,8 @@ def test_viewer_cannot_write(client, db):
     assert client.get("/aircraft").status_code == 200
     assert client.get("/sightings/new").status_code == 403
     assert client.post("/admin/photos/scan").status_code == 403
+    assert client.get("/export.csv").status_code == 403  # CSV export is for admins only (issue #23)
+    assert client.get("/admin/settings").status_code == 403
 
 
 def test_aircraft_list_sort_by_column(client, db):

@@ -3,6 +3,15 @@
 All notable changes to AviationLog. Newest version on top.
 This file is also shown on the "About" page; the top version is the app version.
 
+## 0.8 (2026-12-17)
+- About page: every version can be folded, only the newest (and versions newer than the installed one) are open. "Changes" opens the pull request of a version on GitHub, "Release" the release; the commits of a version can be unfolded. Issues named in the notes are links, and older versions got their issue links too (Issue #20)
+- Update check: the About page shows the installed and the newest version from GitHub (asked at most every 6 hours); admins can "Check for updates". With the optional updater container (COMPOSE_PROFILES=updater, see README) an admin installs an update with one click; the desktop apps show a download link to the new installer instead (Issue #20)
+- Release notes on GitHub link the pull request of the release
+- Profile: set your first and last name; the menu shows the first name instead of the user name. The user name can be changed on the profile page (Issue #23)
+- Profile picture: upload a picture on the profile page (JPEG, PNG, HEIC …); it is cropped to a square and shown in the menu before your name, otherwise the first letter. It is stored in the database and so part of every backup (Issue #23)
+- Menu: a click on your name opens the profile, the role (ADMIN, VIEWER) is only shown in the tooltip, and a door icon replaces "Log out" (Issue #23)
+- "Administration" is now called "Settings" and opens an overview with all areas; the CSV export moved there and is for admins only (Issue #23)
+
 ## 0.7.1 (2026-11-09)
 - flightera: the airline comes as IATA code (e.g. "OU"). It is now looked up in the airline master data and sets operator name, IATA and ICAO code, instead of writing the code into the operator name. Unknown or ambiguous codes leave the operator unchanged
 
@@ -24,20 +33,20 @@ This file is also shown on the "About" page; the top version is the app version.
 - Admin → Master data: "Look up all aircraft of the collection" asks adsbdb for every spotted aircraft and every aircraft added by hand; the result is shown for review like an import
 
 ## 0.5 (2026-11-08)
-- Airlines and airports can be edited (name, IATA and ICAO code, country and more; airports also type, city and coordinates). Changed fields are marked with ✎ and kept by every import, like for aircraft
-- New airlines and airports can be added by hand, e.g. ones missing from the master data or ones you want to spot. If it has an ICAO code, the next import merges it with the matching entry and keeps your values; sightings, spotting locations and aircraft move along
-- "Add aircraft" on a fleet page adds an aircraft that is not spotted yet; it counts towards the fleet as missing
+- Airlines and airports can be edited (name, IATA and ICAO code, country and more; airports also type, city and coordinates). Changed fields are marked with ✎ and kept by every import, like for aircraft (Issue #15)
+- New airlines and airports can be added by hand, e.g. ones missing from the master data or ones you want to spot. If it has an ICAO code, the next import merges it with the matching entry and keeps your values; sightings, spotting locations and aircraft move along (Issue #15)
+- "Add aircraft" on a fleet page adds an aircraft that is not spotted yet; it counts towards the fleet as missing (Issue #15)
 - Fleets: "Show all airlines" lists every airline in the database, not only those with a spotted aircraft
 - Airlines and airports without sightings can be deleted; the aircraft of a deleted airline stay without airline, the spotting locations of a deleted airport are removed
 
 ## 0.4 (2026-11-08)
-- Desktop apps open AviationLog in their own window instead of the browser (system web view: Edge WebView2 on Windows, WebKit on macOS and Linux); the menu has "Open in browser", "Open data folder" and the photo folder choice
+- Desktop apps open AviationLog in their own window instead of the browser (system web view: Edge WebView2 on Windows, WebKit on macOS and Linux); the menu has "Open in browser", "Open data folder" and the photo folder choice (Issue #11)
 - Desktop apps: downloads (CSV export, backups, original photos) ask where to save the file; links to other websites open in the browser
 - Desktop apps: the login page shows the start password until it is changed
 - If the system has no web view, the desktop app falls back to the small control window and the browser
 
 ## 0.3 (2026-11-08)
-- Desktop apps for Windows (installer), macOS on Apple silicon (DMG) and Debian/Ubuntu (.deb), attached to every release. They bring their own PostgreSQL database, open AviationLog in the browser and show a small window with the first login, the photo folder choice and a quit button; see "Desktop app" in the README
+- Desktop apps for Windows (installer), macOS on Apple silicon (DMG) and Debian/Ubuntu (.deb), attached to every release. They bring their own PostgreSQL database, open AviationLog in the browser and show a small window with the first login, the photo folder choice and a quit button; see "Desktop app" in the README (Issue #11)
 - The registration search index (pg_trgm) is only created when the database offers it
 
 ## 0.2.4 (2026-11-08)

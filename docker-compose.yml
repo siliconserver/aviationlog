@@ -42,6 +42,8 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}
       SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
+      # only shown on the About page: with a fixed version the in-app update gets nothing newer
+      AVIATIONLOG_TAG: ${AVIATIONLOG_TAG:-latest}
     volumes:
       # backups, thumbnails, downloaded import files and uploaded photos
       - ./data/app:/data
@@ -62,6 +64,52 @@ services:
     #   - traefik.http.routers.aviationlog.entrypoints=websecure
     #   - traefik.http.routers.aviationlog.tls.certresolver=letsencrypt
     #   - traefik.http.services.aviationlog.loadbalancer.server.port=8000
+
+  # Optional: install updates from the app (About page → "Install update", issue #20).
+  # Starts only with the compose profile "updater", easiest permanently in .env:
+  #   COMPOSE_PROFILES=updater
+  # This container has access to the Docker socket and with it full rights on the server.
+  # The app does not: it only places a request in ./data/app/update. The updater then starts
+  # a short-lived container that runs `docker compose pull && docker compose up -d` in the
+  # project folder, exactly like by hand.
+  updater:
+    image: docker:cli
+    profiles: ["updater"]
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./data/app/update:/update
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        cd /update || exit 1
+        self=$$(hostname)
+        insp() { docker inspect -f "$$1" "$$self"; }
+        echo "Updater ready, waiting for requests from the app"
+        while :; do
+          date +%s > alive
+          if [ -f request ]; then
+            rm -f request exitcode update.log started
+            date +%s > started
+            wd=$$(insp '{{ index .Config.Labels "com.docker.compose.project.working_dir" }}')
+            proj=$$(insp '{{ index .Config.Labels "com.docker.compose.project" }}')
+            files=$$(insp '{{ index .Config.Labels "com.docker.compose.project.config_files" }}')
+            img=$$(insp '{{ .Config.Image }}')
+            dir=$$(insp '{{ range .Mounts }}{{ if eq .Destination "/update" }}{{ .Source }}{{ end }}{{ end }}')
+            fopts=""
+            for f in $$(echo "$$files" | tr ',' ' '); do fopts="$$fopts -f $$f"; done
+            echo "Update requested: project $$proj in $$wd"
+            if ! docker run -d --rm --name "$$proj-update" \
+                -v /var/run/docker.sock:/var/run/docker.sock -v "$$wd:$$wd" -v "$$dir:/update" -w "$$wd" \
+                --entrypoint /bin/sh "$$img" -c \
+                "{ docker compose -p $$proj $$fopts pull && docker compose -p $$proj $$fopts up -d; } > /update/update.log 2>&1; echo \$$? > /update/exitcode" \
+                > /dev/null 2> start.err; then
+              { echo "The update container could not be started:"; cat start.err; } > update.log
+              echo 125 > exitcode
+            fi
+          fi
+          sleep 5
+        done
 
 # networks:
 #   proxy:

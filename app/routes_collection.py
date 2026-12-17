@@ -911,7 +911,7 @@ EXPORT_COLUMNS = ["registration", "msn", "type_icao", "type_iata", "type_name", 
 
 
 @router.get("/export.csv")
-def export_csv(user=Depends(get_user), db: Session = Depends(get_db)):
+def export_csv(user=Depends(get_admin), db: Session = Depends(get_db)):
     types = {t.icao: t for t in db.query(models.AircraftType).filter(
         models.AircraftType.icao.in_(db.query(models.Aircraft.type_icao).filter(
             models.Aircraft.id.in_(queries.spotted_ids))))}

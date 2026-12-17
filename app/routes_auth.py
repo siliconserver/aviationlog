@@ -1,17 +1,22 @@
-"""Login, two-factor authentication, password reset and the user's own profile."""
+"""Login, two-factor authentication, password reset, the About page and the user's own profile."""
+import io
 import os
+from datetime import datetime
 
-from fastapi import APIRouter, Depends, Form, Request
-from fastapi.responses import RedirectResponse
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import RedirectResponse, Response
+from PIL import Image, ImageOps
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 import emailer
 import i18n
 import models
+import photos  # noqa: F401  registers the HEIC opener for profile pictures
 import security
+import updates
 from database import get_db
-from web import THEMES, flash, get_user, load_user, render, t
+from web import APP_VERSION, CHANGELOG, THEMES, flash, get_user, load_user, render, t
 
 router = APIRouter()
 
@@ -118,8 +123,37 @@ def set_language(code: str, request: Request, db: Session = Depends(get_db)):
 
 @router.get("/about")
 def about(request: Request, db: Session = Depends(get_db)):
-    load_user(request, db)
-    return render(request, "about.html")
+    user = load_user(request, db)
+    st = updates.status(APP_VERSION)
+    installed = updates.version_tuple(APP_VERSION)
+    local = {e["version"]: e for e in CHANGELOG}
+    versions = []
+    if st["data"] and st["data"]["versions"]:
+        for v in st["data"]["versions"]:
+            v = dict(v)
+            if v["version"] in local:
+                # built-in changelog wins: same text, but with the issue links added later
+                v["items"] = local[v["version"]]["items"]
+            versions.append(v)
+    known = {v["version"] for v in versions}
+    versions += [{"version": e["version"], "date": e["date"], "items": e["items"], "commits": [], "pulls": [],
+                  "url": None} for e in CHANGELOG if e["version"] not in known]
+    versions.sort(key=lambda v: updates.version_tuple(v["version"]), reverse=True)
+    for v in versions:
+        vt = updates.version_tuple(v["version"])
+        v["installed"] = vt == installed
+        v["newer"] = vt > installed
+    is_admin = bool(user and user.role == models.Role.admin)
+    desktop = updates.is_desktop()
+    inst = None
+    if is_admin and not desktop:
+        inst = updates.install_status()
+        if inst["since"]:
+            inst["since_text"] = datetime.fromtimestamp(inst["since"]).strftime("%Y-%m-%d %H:%M")
+    return render(request, "about.html", {
+        "versions": versions, "status": st, "inst": inst, "is_admin": is_admin, "desktop": desktop,
+        "download": updates.desktop_download(st["data"]) if desktop and st["update_available"] else None,
+    })
 
 
 # ---- password reset --------------------------------------------------------------------
@@ -201,6 +235,78 @@ def profile_settings(request: Request, language: str = Form(""), theme: str = Fo
     db.commit()
     flash(request, "saved")
     return _redirect("/profile")
+
+
+@router.post("/profile/name")
+def profile_name(request: Request, first_name: str = Form(""), last_name: str = Form(""),
+                 user: models.User = Depends(get_user), db: Session = Depends(get_db)):
+    user.first_name = first_name.strip()[:64] or None
+    user.last_name = last_name.strip()[:64] or None
+    db.commit()
+    flash(request, "saved")
+    return _redirect("/profile")
+
+
+@router.post("/profile/username")
+def profile_username(request: Request, username: str = Form(...), user: models.User = Depends(get_user),
+                     db: Session = Depends(get_db)):
+    username = username.strip()
+    if not username or len(username) > 64 or any(c.isspace() for c in username):
+        flash(request, "username_invalid")
+    elif username == user.username:
+        pass
+    elif db.query(models.User).filter(func.lower(models.User.username) == username.lower(),
+                                      models.User.id != user.id).first():
+        flash(request, "user_exists")
+    else:
+        user.username = username
+        db.commit()
+        flash(request, "username_updated")
+    return _redirect("/profile#username")
+
+
+AVATAR_SIZE = 256
+AVATAR_MAX_BYTES = 15 * 1024 * 1024
+
+
+@router.post("/profile/avatar")
+async def profile_avatar(request: Request, file: UploadFile = File(...), user: models.User = Depends(get_user),
+                         db: Session = Depends(get_db)):
+    data = await file.read(AVATAR_MAX_BYTES + 1)
+    try:
+        if not data or len(data) > AVATAR_MAX_BYTES:
+            raise ValueError("size")
+        img = Image.open(io.BytesIO(data))
+        img = ImageOps.exif_transpose(img).convert("RGB")
+        img = ImageOps.fit(img, (AVATAR_SIZE, AVATAR_SIZE), Image.Resampling.LANCZOS)
+        out = io.BytesIO()
+        img.save(out, "JPEG", quality=85)
+    except (OSError, ValueError, Image.DecompressionBombError):
+        flash(request, "avatar_invalid")
+        return _redirect("/profile#avatar")
+    user.avatar = out.getvalue()
+    user.avatar_version = abs(user.avatar_version or 0) + 1
+    db.commit()
+    flash(request, "avatar_saved")
+    return _redirect("/profile#avatar")
+
+
+@router.post("/profile/avatar/delete")
+def profile_avatar_delete(request: Request, user: models.User = Depends(get_user), db: Session = Depends(get_db)):
+    user.avatar = None
+    user.avatar_version = -(abs(user.avatar_version or 0) + 1)
+    db.commit()
+    flash(request, "avatar_deleted")
+    return _redirect("/profile#avatar")
+
+
+@router.get("/avatar/{user_id}")
+def avatar(user_id: int, user: models.User = Depends(get_user), db: Session = Depends(get_db)):
+    data = db.query(models.User.avatar).filter(models.User.id == user_id).scalar()
+    if not data:
+        raise HTTPException(404)
+    # the URL carries ?v=<avatar_version>, so a new picture gets a new URL
+    return Response(data, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=31536000"})
 
 
 @router.post("/profile/password")
